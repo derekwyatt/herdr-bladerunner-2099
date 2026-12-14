@@ -1,0 +1,21 @@
+{
+  "global": {
+    "f11": "fullscreen.toggle",
+    "ctrl-shift-y": "mod.open:space-swap",
+    "alt-shift-m": "mod.open:timeline-toggle",
+    "ctrl-shift-q": "mod.open:questions"
+  },
+  "mod:questions": {
+    "escape": "questions.close",
+    "ctrl-alt-=": "questions.bigger",
+    "ctrl-alt--": "questions.smaller",
+    "ctrl-alt-0": "questions.reset"
+  },
+  "layout:BladeRunner-2099": {
+    "ctrl-shift-m": "bladerunner2099-tabs.markdown",
+    "ctrl-shift-b": "bladerunner2099-tabs.index",
+    "ctrl-shift-a": "bladerunner2099-tabs.lapd",
+    "ctrl-shift-d": "bladerunner2099-tabs.dock",
+    "ctrl-shift-i": "bladerunner2099-tabs.vitals"
+  }
+}
