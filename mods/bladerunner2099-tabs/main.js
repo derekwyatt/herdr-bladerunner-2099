@@ -17,7 +17,7 @@
 // It also opens the daybreak (bladerunner2099-boot) the first time the layout shows.
 
 import { View, div, image } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, agents, run, openOverlay, shared, setShared, layout, nextCommand, focused, layoutOptions } from "herdr";
 import { TabDrag } from "./tabdrag.js";
 
@@ -144,6 +144,7 @@ const toggleQuestions = () => run("mod.open", { name: "questions" });
 export default class Br2099Tabs extends View {
   init(_props, cx) {
     this.tabdrag = new TabDrag(8); // dragging tabs to reorder them (tabdrag.js)
+    this.scroll = ScrollHandle.new(); // keeps the shown tab in view as you cycle (as the shipped `tabs` does)
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
     // Local change: each space remembers how wide you dragged each panel ({ space: { panel: px } }).
     try { this.sizes = JSON.parse(localStorage.getItem("panel-sizes") ?? "{}"); } catch { this.sizes = {}; }
@@ -248,6 +249,13 @@ export default class Br2099Tabs extends View {
   render() {
     const space = spaces().find((p) => p.active);
     const shown = this.tabdrag.arrange(space?.tabs ?? []);
+    // Scroll the row so the shown tab stays in view when it changes (tab.next/prev, a click, a move).
+    const active = shown.findIndex((c) => c.active);
+    if (shown[active]?.id !== this.selected || active !== this.selectedIndex) {
+      this.selected = shown[active]?.id; this.selectedIndex = active;
+      if (active >= 0) this.scroll.scroll_to_item(active);
+    }
+    const reveal = (_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } };
     const ps = panes();
 
     // A booth: a short container, its number stencilled on the steel, a dark plate with the status
@@ -261,6 +269,8 @@ export default class Br2099Tabs extends View {
       const lamp = blocked ? "red" : st === "working" ? "amber" : st === "done" ? "teal" : lit ? "white" : "off";
       const word = blocked ? "WITNESS NEEDED" : st === "working" ? "RECORDING" : st === "done" ? "SEALED" : lit ? "OCCUPIED" : "VACANT";
       return h_flex().id(`tab-${c.id}`).relative().h(BOOTH_H).w(178).flex_none().pl(7).pr(6).gap(6).items_center().rounded(2).overflow_hidden()
+        // A rename or status mark on this or an earlier tab can push the shown one out.
+        .when(i <= active, (el) => el.on_size_change(reveal))
         .bg(lit ? sun : shade).border(1).border_color(lit ? "#fff3d4" : deep)
         .cursor_pointer().when(!lit, (el) => el.hover((s) => s.bg(inkShade)))
         .on_mouse_down("left", (e, cx) => this.tabdrag.press(c, shown, e, cx))
@@ -300,7 +310,8 @@ export default class Br2099Tabs extends View {
       // Stacked, the memory lives in the left bay, so its key moves left beside RECORDS.
       .when(mode === "stacked", (el) => el.child(memoryKey()))
       .child(rivets())
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).items_center().gap(8).overflow_x_scrollbar()
+      .child(h_flex().id("tab-scroll").flex_1().min_w(0).items_center().gap(8).overflow_x_scrollbar().track_scroll(this.scroll)
+          .on_size_change(reveal)
           // A press on a tab starts a drag; moves and the release are followed window-wide (tabdrag.js).
           .on_window_mouse_move((e, cx) => this.tabdrag.move(e, cx))
           .on_window_mouse_up("left", (_e, cx) => this.tabdrag.release(cx))
